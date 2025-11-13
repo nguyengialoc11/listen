@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Local | Trắc nghiệm ngoại tuyến</title>
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#101a2b; --soft:#0e1626; --brand:#60a5fa; --brand-2:#34d399; --muted:#cbd5e1; --text:#e5e7eb; --wrong:#ef4444; --right:#22c55e; --warn:#f59e0b;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#0b1220 0%,#0a1326 100%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji"}
+    .wrap{max-width:1080px;margin:0 auto;padding:24px}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .title{font-size:22px;font-weight:700;letter-spacing:.2px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+    .btn, select, input[type="file"]::file-selector-button{background:var(--panel);color:var(--text);border:1px solid #1f2a44;border-radius:10px;padding:10px 14px;cursor:pointer}
+    .btn:hover, select:hover, input[type="file"]::file-selector-button:hover{border-color:#284077}
+    .btn.primary{background:linear-gradient(135deg,#2563eb,#22c55e);border:none}
+    .btn.ghost{background:#0d1526}
+    .btn.warn{background:#211b09;border-color:#5e430a}
+    .btn.small{padding:6px 10px;font-size:13px;border-radius:8px}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#0f172a;border:1px solid #1f2a44;color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:1.4fr .8fr;gap:16px}
+    @media (max-width: 980px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--panel);border:1px solid #1f2a44;border-radius:16px;overflow:hidden}
+    .card .head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #1f2a44;background:linear-gradient(180deg,#101a2b,#0f1a2f)}
+    .card .body{padding:16px}
+    .q-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .q-idx{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#0b1327;border:1px solid #1f2a44;color:#b9cdf9;font-weight:700}
+    .question{font-size:18px;font-weight:600;margin-bottom:6px}
+    .topic{font-size:13px;color:#9db1da}
+    .options{display:grid;gap:10px;margin-top:12px}
+    .opt{display:flex;gap:10px;align-items:flex-start;background:#0b1327;border:1px solid #1f2a44;border-radius:12px;padding:10px 12px;cursor:pointer;transition:transform .06s ease}
+    .opt:hover{transform:translateY(-1px);border-color:#284077}
+    .opt input{margin-top:3px}
+    .opt .letter{width:22px;height:22px;border-radius:6px;background:#0e1830;border:1px solid #1f2a44;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#a7b7da;flex:none}
+    .opt.correct{border-color:#1f8f50;background:rgba(34,197,94,.08)}
+    .opt.wrong{border-color:#a13232;background:rgba(239,68,68,.08)}
+    .opt.disabled{opacity:.6;cursor:not-allowed;filter:saturate(.7)}
+    .explain{margin-top:10px;font-size:14px;color:#bcd4ff;background:#0b1327;border:1px dashed #27406f;border-radius:10px;padding:10px}
+    .panel{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .progress{height:10px;border-radius:999px;background:#0c152a;border:1px solid #1f2a44;overflow:hidden}
+    .bar{height:100%;background:linear-gradient(90deg,#2563eb,#22c55e)}
+    .stat{display:flex;gap:10px;flex-wrap:wrap}
+    .stat .tag{padding:6px 10px;border-radius:999px;background:#0e1830;border:1px solid #1f2a44;font-size:13px;color:#b9cdf9}
+    .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;background:#141c2c;border:1px solid #223055;border-radius:6px;padding:0 6px;font-size:12px}
+    .footer{margin-top:14px;color:#8aa3d1;font-size:13px}
+    .badge{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid #224;}
+    .hidden{display:none}
+    .toast{position:fixed;right:16px;bottom:16px;background:#0f172a;border:1px solid #1f2a44;padding:10px 12px;border-radius:10px;color:#dbeafe;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(10px);transition:all .2s}
+    .toast.show{opacity:1;transform:translateY(0)}
+    .ghost-input{width:100%;border:1px dashed #27406f;border-radius:12px;background:#0b1327;padding:12px;color:#e2e8f0}
+    .muted{color:#9fb2d9}
+  @keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-3px)}100%{transform:translateX(0)}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">🧪 Quiz Local <span class="pill">Offline • Lưu trong trình duyệt</span></div>
+      <div class="toolbar">
+        <button class="btn small" id="btnPrev" title="Câu trước (←)">← Trước</button>
+        <button class="btn small" id="btnNext" title="Câu sau (→)">Tiếp →</button>
+        <button class="btn small" id="btnShuffle" title="Xáo trộn">🔀 Xáo trộn</button>
+        <button class="btn small" id="btnClear" title="Xoá lựa chọn">🧹 Xoá</button>
+        <button class="btn small" id="btnMark" title="Đánh dấu">⭐ Đánh dấu</button>
+        <button class="btn small" id="btnReviewWrong" title="Lọc câu sai">❗ Lọc sai</button>
+        <button class="btn primary" id="btnSubmit" title="Chấm điểm (Enter)">✅ Chấm điểm</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card" id="quizCard">
+        <div class="head">
+          <div class="q-meta">
+            <span class="q-idx" id="qIndex">1</span>
+            <span id="topicName" class="topic">—</span>
+            <span id="markBadge" class="badge hidden">Đã đánh dấu</span>
+          </div>
+          <div class="panel">
+            <select id="topicSelect" title="Chọn bộ câu hỏi"></select>
+            <input type="file" id="fileInput" accept="application/json" title="Tải JSON tuỳ chọn" />
+            <button class="btn ghost small" id="btnLoadFile">📥 Nạp JSON</button>
+          </div>
+        </div>
+        <div class="body">
+          <div class="question" id="qText">—</div>
+          <div id="optList" class="options"></div>
+          <div id="explainBox" class="explain hidden"></div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <div class="head"><div>Tiến độ & Thống kê</div></div>
+        <div class="body">
+          <div class="panel" style="justify-content:space-between;gap:12px">
+            <div style="flex:1">
+              <div class="progress" aria-label="Tiến độ"><div id="bar" class="bar" style="width:0%"></div></div>
+              <div class="footer"><span id="progressText">0/0</span> câu • <span id="statusText">chưa làm</span></div>
+            </div>
+            <div class="stat">
+              <span class="tag">✅ Đúng: <b id="ok">0</b></span>
+              <span class="tag">❌ Sai: <b id="bad">0</b></span>
+              <span class="tag">⏱️ Thời gian: <b id="time">00:00</b></span>
+            </div>
+          </div>
+          <hr style="border-color:#1f2a44;border-top:none;margin:14px 0">
+          <div class="panel">
+            <label><input type="checkbox" id="toggleExplain" checked> Hiện lời giải khi chấm</label>
+            <label><input type="checkbox" id="toggleInstant" checked disabled> Báo đúng/sai ngay</label>
+            <label><input type="checkbox" id="togglePersist" checked> Lưu tiến độ</label>
+          </div>
+          <div style="margin-top:12px;display:grid;gap:8px">
+            <button class="btn small" id="btnExport">⬇️ Xuất kết quả (.json)</button>
+            <button class="btn small warn" id="btnResetAll">♻️ Reset toàn bộ</button>
+            <textarea id="pasteJson" class="ghost-input" rows="4" placeholder="Dán JSON tại đây rồi bấm Nạp JSON ở trên (hoặc chọn file)"></textarea>
+          </div>
+          <div class="footer muted" style="margin-top:10px">
+            Phím tắt: <span class="kbd">1..6</span> chọn đáp án • <span class="kbd">←/→</span> chuyển câu • <span class="kbd">Enter</span> chấm điểm • <span class="kbd">R</span> xoá chọn
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Đã lưu tiến độ!</div>
+
+  <!-- MẪU DỮ LIỆU: Có thể xoá, chỉ để demo khi chưa tải file JSON -->
+  <script id="sampleData" type="application/json">{
+    "title":"LIS4 • Demo (Q1–10)",
+    "version":"1.0",
+    "source":"lis4.docx",
+    "questions":[
+      {"id":1,"topic":"Criticism of the new novel","q":"What attracts readers to this novel?","options":["The characters were interesting","The characters are all real","The main character is very cool"],"answer":0,"explain":"Bài phê bình nói sức hấp dẫn đến từ dàn nhân vật thú vị (interesting characters)."},
+      {"id":2,"topic":"Criticism of the new novel","q":"What is the speaker's opinion about this novel?","options":["This is the author's first work","It will establish the author's popularity","The author is very famous"],"answer":1,"explain":"Người nói tin rằng tác phẩm này sẽ giúp tác giả trở nên nổi tiếng/hấp dẫn công chúng."},
+      {"id":3,"topic":"Television series","q":"Why do people still love this series?","options":["It has the consistent quality throughout","It's really worth it","It's priceless"],"answer":0,"explain":"Điểm mạnh là chất lượng đồng đều qua các phần (consistent quality)."},
+      {"id":4,"topic":"Television series","q":"What do people say about the film?","options":["That's film very great","They don't like this movie","Viewer habits influence how series are made"],"answer":2,"explain":"Thói quen khán giả ảnh hưởng cách sản xuất series."},
+      {"id":5,"topic":"Advertising & sponsoring","q":"Why do many companies invest money in advertising and sponsoring?","options":["Customers were extremely excited","It can help reach new customers","Extremely demanding customers"],"answer":1,"explain":"Mục tiêu chính là tiếp cận khách hàng mới (reach new customers)."},
+      {"id":6,"topic":"Advertising & sponsoring","q":"What do people say about this sport?","options":["This sport is very expensive","This sport is so interesting","They can generate negative publicity for the sport"],"answer":2,"explain":"Quảng cáo/tài trợ đôi khi tạo dư luận tiêu cực cho môn thể thao."},
+      {"id":7,"topic":"Promotion campaign","q":"What is a common criticism of this promotion campaign?","options":["It creates new knowledge","It is making exaggerated claims","It has no effect at all"],"answer":1,"explain":"Chiến dịch bị chê là phóng đại công dụng (exaggerated claims)."},
+      {"id":8,"topic":"Promotion campaign","q":"Why might the company stop this promotion campaign?","options":["It costs too much to make to be profitable","Costs very little","Analyze target customers"],"answer":0,"explain":"Chi phí cao → không còn hiệu quả lợi nhuận."},
+      {"id":9,"topic":"Advertising (negative side)","q":"What does the expert say about the negative side of advertising?","options":["Series are damaged by overexposure","Ads might be repetitive and annoying","Advertising costs the same as producing a movie","Waste the time"],"answer":1,"explain":"Nhược điểm: quảng cáo lặp lại gây phiền."},
+      {"id":10,"topic":"School & sports","q":"What is the expert's advice for schools?","options":["Sports mandatory","Focus on academic only","Teach many subjects","Sports balance students' lives"],"answer":3,"explain":"Thể thao giúp cân bằng cuộc sống học sinh."}
+    ]
+  }</script>
+
+  <script>
+  // ======== State ========
+  const $ = (s,root=document)=>root.querySelector(s);
+  const $$ = (s,root=document)=>Array.from(root.querySelectorAll(s));
+
+  let bank = {title:'', questions:[]};
+  let idx = 0; // current question index
+  let picks = new Map(); // id -> optionIndex
+  let marked = new Set(); // marked question ids
+  let startAt = Date.now();
+  let filteredIds = null; // when review wrong
+  const LS_KEY = 'quiz_local_state_v1';
+
+  // ======== Init ========
+  init();
+  function init(){
+    loadFromSample();
+    renderTopicSelect();
+    tickTimer();
+    bindEvents();
+    restoreState();
+    render();
+  }
+
+  function loadFromSample(){
+    const raw = document.getElementById('sampleData').textContent;
+    const data = JSON.parse(raw);
+    bank = normalizeBank(data);
+    saveManifest([data.title]);
+  }
+
+  function normalizeBank(data){
+    const q = (data.questions||[]).map((it,i)=>({
+      id: it.id ?? (i+1),
+      topic: it.topic || data.title || '',
+      q: String(it.q||'').trim(),
+      options: (it.options||[]).map(String),
+      answer: Number(it.answer ?? -1),
+      explain: it.explain||''
+    }));
+    return {title: data.title||'Untitled', version: data.version||'', source:data.source||'', questions:q};
+  }
+
+  function renderTopicSelect(){
+    const sel = $('#topicSelect');
+    sel.innerHTML = '';
+    const opt = document.createElement('option');
+    opt.value = '__sample__';
+    opt.textContent = 'Mẫu tích hợp ('+bank.title+')';
+    sel.appendChild(opt);
+  }
+
+  function bindEvents(){
+    $('#btnPrev').onclick = ()=>{ nav(-1) };
+    $('#btnNext').onclick = ()=>{ nav(1) };
+    $('#btnShuffle').onclick = shuffleBank;
+    $('#btnClear').onclick = clearPick;
+    $('#btnMark').onclick = toggleMark;
+    $('#btnReviewWrong').onclick = reviewWrong;
+    $('#btnSubmit').onclick = grade;
+    $('#btnResetAll').onclick = resetAll;
+    $('#btnExport').onclick = exportResult;
+    $('#btnLoadFile').onclick = loadFromTextareaOrFile;
+    $('#topicSelect').onchange = ()=>{ /* placeholder for multi-topic manifests */ };
+    $('#toggleInstant').onchange = ()=>{ /* no-op */ };
+
+    // keyboard
+    window.addEventListener('keydown', (e)=>{
+      if (e.key==='ArrowRight'){nav(1)}
+      else if (e.key==='ArrowLeft'){nav(-1)}
+      else if (e.key==='Enter'){grade()}
+      else if (e.key.toLowerCase()==='r'){clearPick()}
+      else if (/^[1-9]$/.test(e.key)){
+        choose(Number(e.key)-1);
+      }
+    });
+  }
+
+  function restoreState(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return;
+      const obj = JSON.parse(raw);
+      if(obj && obj.bank && obj.bank.title===bank.title){
+        picks = new Map(obj.picks||[]);
+        marked = new Set(obj.marked||[]);
+        idx = Math.min(obj.idx||0, bank.questions.length-1);
+        startAt = obj.startAt || Date.now();
+        filteredIds = obj.filteredIds || null;
+        toast('Khôi phục phiên trước');
+      }
+    }catch{}
+  }
+  function persist(){
+    if(!$('#togglePersist').checked) return;
+    const obj = {bank, idx, picks:[...picks], marked:[...marked], startAt, filteredIds};
+    localStorage.setItem(LS_KEY, JSON.stringify(obj));
+    $('#toast').classList.add('show');
+    setTimeout(()=>$('#toast').classList.remove('show'), 1000);
+  }
+
+  // ======== Render ========
+  function render(){
+    const q = current();
+    if(!q) return;
+    $('#qIndex').textContent = (idx+1);
+    $('#topicName').textContent = `${bank.title}${q.topic? ' • '+q.topic: ''}`;
+    $('#qText').textContent = q.q;
+
+    const list = $('#optList');
+    list.innerHTML = '';
+    q.options.forEach((text,i)=>{
+      const id = `opt-${q.id}-${i}`;
+      const wrap = document.createElement('label');
+      wrap.className = 'opt';
+      const alreadyCorrect = (picked(q.id)===q.answer);
+      if(alreadyCorrect && i===q.answer){ wrap.classList.add('correct','disabled'); }
+      wrap.innerHTML = `
+        <span class="letter">${String.fromCharCode(65+i)}</span>
+        <input type="radio" name="q-${q.id}" id="${id}" ${picked(q.id)===i? 'checked':''} ${alreadyCorrect? 'disabled':''} />
+        <div>${escapeHtml(text)}</div>
+      `;
+      wrap.onclick = (ev)=>{
+        if(ev.target.tagName.toLowerCase()==='input') return;
+        choose(i);
+      };
+      const input = wrap.querySelector('input');
+      input.onchange = ()=>choose(i);
+      if(alreadyCorrect){ wrap.classList.add('disabled'); }
+      list.appendChild(wrap);
+    });
+
+    const ebox = $('#explainBox');
+    if(picked(q.id)===q.answer && $('#toggleExplain').checked){
+      ebox.classList.remove('hidden');
+      const letter = q.answer>=0? String.fromCharCode(65+q.answer): '?';
+      ebox.innerHTML = `<b>Đáp án đúng: ${letter}</b>${q.explain? ' • '+escapeHtml(q.explain):''}`;
+    }else{ ebox.classList.add('hidden'); ebox.textContent=''; }
+
+    const mb = $('#markBadge');
+    if (marked.has(q.id)) mb.classList.remove('hidden'); else mb.classList.add('hidden');
+
+    updateProgress();
+    persist();
+  }
+
+  function current(){
+    const arr = filteredIds? bank.questions.filter(x=>filteredIds.has(x.id)) : bank.questions;
+    return arr[idx] || bank.questions[idx] || null;
+  }
+
+  function picked(qid){ return picks.has(qid)? picks.get(qid): null; }
+
+  function choose(i){
+    const q = current(); if(!q) return;
+    const correct = (i === q.answer);
+    const cards = $$('#optList .opt');
+
+    if(correct){
+      picks.set(q.id, i);
+      // highlight correct and lock
+      cards.forEach((el,k)=>{
+        el.classList.remove('correct','wrong');
+        if(k===q.answer){ el.classList.add('correct','disabled'); }
+        const inp = el.querySelector('input'); if(inp) inp.disabled = true;
+      });
+      // show explanation if enabled
+      if($('#toggleExplain').checked){
+        const ebox = $('#explainBox');
+        ebox.classList.remove('hidden');
+        const letter = String.fromCharCode(65+q.answer);
+        ebox.innerHTML = `<b>Đúng!</b> Đáp án: ${letter}${q.explain? ' • '+escapeHtml(q.explain):''}`;
+      }
+      updateProgress(); persist();
+      setTimeout(()=>nav(1), 550);
+    } else {
+      // wrong attempt: show quick feedback, DO NOT save pick so user can thử lại
+      const el = cards[i];
+      el.classList.add('wrong');
+      el.style.animation = 'shake .25s';
+      setTimeout(()=>{ el.style.animation=''; el.classList.remove('wrong'); }, 300);
+      toast('Sai, chọn lại!');
+    }
+  }
+
+  function clearPick(){
+    const q = current(); if(!q) return;
+    picks.delete(q.id); render();
+  }
+
+  function toggleMark(){
+    const q = current(); if(!q) return;
+    if(marked.has(q.id)) marked.delete(q.id); else marked.add(q.id);
+    render();
+  }
+
+  function nav(step){
+    const arr = filteredIds? bank.questions.filter(x=>filteredIds.has(x.id)) : bank.questions;
+    if(!arr.length) return;
+    idx = (idx + step + arr.length) % arr.length;
+    render();
+  }
+
+  function shuffleBank(){
+    bank.questions = bank.questions.sort(()=>Math.random() - 0.5);
+    idx = 0; render();
+  }
+
+  function updateProgress(){
+    const total = filteredIds? filteredIds.size : bank.questions.length;
+    const answered = (filteredIds? bank.questions.filter(x=>filteredIds.has(x.id)) : bank.questions)
+      .filter(q=>picks.has(q.id)).length;
+    const pct = total? Math.round(answered/total*100) : 0;
+    $('#bar').style.width = pct+'%';
+    $('#progressText').textContent = `${answered}/${total}`;
+
+    const {right, wrong} = score();
+    $('#ok').textContent = right; $('#bad').textContent = wrong;
+
+    const status = answered===0? 'chưa làm' : (answered<total? 'đang làm':'hoàn thành?');
+    $('#statusText').textContent = status;
+  }
+
+  function score(){
+    const arr = filteredIds? bank.questions.filter(x=>filteredIds.has(x.id)) : bank.questions;
+    let right=0, wrong=0;
+    for(const q of arr){
+      if(!picks.has(q.id)) continue;
+      if(picks.get(q.id)===q.answer) right++; else wrong++;
+    }
+    return {right, wrong};
+  }
+
+  function grade(){
+    const q = current(); if(!q) return;
+    // show explanation for current
+    const ebox = $('#explainBox');
+    if($('#toggleExplain').checked){
+      ebox.classList.remove('hidden');
+      const letter = q.answer>=0? String.fromCharCode(65+q.answer): '?';
+      ebox.innerHTML = `<b>Đáp án đúng: ${letter}</b>${q.explain? ' • '+escapeHtml(q.explain):''}`;
+    }
+
+    // instant highlight current
+    const cards = $$('#optList .opt');
+    cards.forEach((el,i)=>{
+      el.classList.remove('correct','wrong','disabled');
+      if(i===q.answer) el.classList.add('correct');
+      if(picked(q.id)===i && i!==q.answer) el.classList.add('wrong');
+    });
+
+    updateProgress();
+    persist();
+  }
+
+  function reviewWrong(){
+    const wrongIds = new Set();
+    for(const q of bank.questions){
+      if(picks.has(q.id) && picks.get(q.id)!==q.answer) wrongIds.add(q.id);
+    }
+    filteredIds = wrongIds.size? wrongIds : null;
+    idx = 0; render();
+    toast(filteredIds? `Đang lọc ${wrongIds.size} câu sai` : 'Bỏ lọc');
+  }
+
+  function exportResult(){
+    const out = bank.questions.map(q=>({
+      id:q.id, q:q.q, options:q.options, answer:q.answer, picked:picks.get(q.id) ?? null, correct: (picks.get(q.id)===q.answer)||false, explain:q.explain||''
+    }));
+    const blob = new Blob([JSON.stringify({title:bank.title, result:out, startedAt:new Date(startAt).toISOString()}, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${slugify(bank.title)}_result.json`;
+    a.click();
+  }
+
+  function resetAll(){
+    if(!confirm('Xoá toàn bộ lựa chọn và thời gian?')) return;
+    picks.clear(); marked.clear(); filteredIds=null; idx=0; startAt=Date.now();
+    localStorage.removeItem(LS_KEY);
+    render();
+  }
+
+  function saveManifest(titles){
+    try{ localStorage.setItem('quiz_local_manifest', JSON.stringify(titles||[])); }catch{}
+  }
+
+  async function loadFromTextareaOrFile(){
+    // Try textarea first
+    const txt = $('#pasteJson').value.trim();
+    if(txt){
+      try{ const data = JSON.parse(txt); return loadBank(data); }
+      catch(e){ alert('JSON không hợp lệ trong ô dán.'); return; }
+    }
+    // Then file input
+    const f = $('#fileInput').files?.[0];
+    if(!f){ alert('Hãy dán JSON hoặc chọn 1 file .json'); return; }
+    const raw = await f.text();
+    try{ const data = JSON.parse(raw); loadBank(data); }
+    catch{ alert('File JSON không hợp lệ'); }
+  }
+
+  function loadBank(data){
+    bank = normalizeBank(data);
+    picks.clear(); marked.clear(); filteredIds=null; idx=0; startAt=Date.now();
+    render();
+    toast('Đã nạp bộ câu hỏi: '+bank.title);
+  }
+
+  // ======== Utils ========
+  function tickTimer(){
+    setInterval(()=>{
+      const ms = Date.now() - startAt;
+      const m = Math.floor(ms/60000), s = Math.floor((ms%60000)/1000);
+      $('#time').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }, 1000);
+  }
+  function slugify(s){return s.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/(^-|-$)/g,'')}
+  function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1200); }
+  function escapeHtml(s){return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+  </script>
+</body>
+</html>
